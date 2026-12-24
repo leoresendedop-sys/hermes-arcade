@@ -23,7 +23,8 @@ def _cmd_arcade(args: str = "", **kwargs) -> str:
     """Slash command: /arcade — tell the user where to play."""
     return (
         "🕹️  Hermes Arcade lives in the dashboard: run `hermes dashboard` and "
-        "open the Arcade tab. Games: Neon Snake, Neon Breakout, Neon Pong. "
+        "open the Arcade tab. Games: Neon Snake, Neon Breakout, Neon Pong, "
+        "and Legends of Nous Research (opens in a new browser tab). "
         "Ask me for `arcade_top_scores` any time."
     )
 

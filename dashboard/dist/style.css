@@ -142,9 +142,14 @@
   color: rgba(215, 246, 255, 0.55);
 }
 
+.ha-hint a { color: var(--ha-cyan); user-select: text; }
+
+/* guest cabinet: the whole screen is the launch button */
+.ha-stage.ha-external canvas { cursor: pointer; }
+
 /* ---------- game select ---------- */
 
-.ha-games { display: flex; gap: 10px; margin-bottom: 14px; }
+.ha-games { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 
 .ha-game-btn {
   flex: 1;

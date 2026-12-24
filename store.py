@@ -38,7 +38,25 @@ GAMES = {
         "label": "Neon Pong",
         "blurb": "First to 7 against the machine. It does not miss often.",
     },
+    # Guest cabinet: a full browser game hosted by its author. The arcade only
+    # launches it (new tab) and counts the launches; it reports no score here.
+    "legends": {
+        "label": "Legends of Nous Research",
+        "blurb": (
+            "Platform fighter starring the Nous Research cast. Opens the latest "
+            "release in a new browser tab from legends.123mikeyd.com (a large "
+            "download on first load)."
+        ),
+        # The site's front door: it forwards to whichever release is newest.
+        "url": "https://legends.123mikeyd.com/",
+        "scored": False,
+    },
 }
+
+
+def is_scored(game: str) -> bool:
+    """False for guest cabinets that keep no leaderboard in the arcade."""
+    return bool(GAMES.get(game, {}).get("scored", True))
 
 MAX_SCORES_PER_GAME = 10
 VALID_INITIALS_LEN = 3
@@ -129,6 +147,8 @@ def submit_score(game: str, initials: str, score: int) -> dict:
     """Insert a score; returns {rank, made_board, best}."""
     if game not in GAMES:
         return {"error": f"unknown game: {game}"}
+    if not is_scored(game):
+        return {"error": f"{game} does not keep scores in the arcade"}
     initials = "".join(c for c in str(initials).upper() if c.isalnum())[:VALID_INITIALS_LEN]
     if not initials:
         initials = "???"
@@ -164,6 +184,7 @@ def summary() -> dict:
             "label": meta["label"],
             "plays": entry["plays"],
             "best": best,
+            "scored": is_scored(game),
         }
         out["total_plays"] += entry["plays"]
     return out

@@ -14,10 +14,14 @@ _DASHBOARD_HINT = "Open the arcade with `hermes dashboard` → Arcade tab."
 
 
 def arcade_games(args: dict, **kwargs) -> str:
-    games = [
-        {"id": gid, "label": meta["label"], "blurb": meta["blurb"]}
-        for gid, meta in store.GAMES.items()
-    ]
+    games = []
+    for gid, meta in store.GAMES.items():
+        game = {"id": gid, "label": meta["label"], "blurb": meta["blurb"]}
+        if not store.is_scored(gid):
+            game["scored"] = False
+        if meta.get("url"):
+            game["url"] = meta["url"]
+        games.append(game)
     return json.dumps({"games": games, "how_to_play": _DASHBOARD_HINT})
 
 
@@ -29,24 +33,24 @@ def arcade_top_scores(args: dict, **kwargs) -> str:
             return json.dumps(
                 {"error": f"unknown game '{game}'", "known": sorted(store.GAMES)}
             )
-        entry = doc["games"][game]
-        return json.dumps(
-            {
-                "game": game,
-                "label": store.GAMES[game]["label"],
-                "plays": entry["plays"],
-                "top_scores": entry["scores"],
-            }
-        )
-    boards = {
-        gid: {
-            "label": store.GAMES[gid]["label"],
-            "plays": doc["games"][gid]["plays"],
-            "top_scores": doc["games"][gid]["scores"],
-        }
-        for gid in store.GAMES
-    }
+        return json.dumps({"game": game, **_board(doc, game)})
+    boards = {gid: _board(doc, gid) for gid in store.GAMES}
     return json.dumps({"leaderboards": boards})
+
+
+def _board(doc: dict, gid: str) -> dict:
+    entry = doc["games"][gid]
+    board = {
+        "label": store.GAMES[gid]["label"],
+        "plays": entry["plays"],
+        "top_scores": entry["scores"],
+    }
+    if not store.is_scored(gid):
+        board["note"] = (
+            "This game opens in its own browser tab and reports no score to "
+            "the arcade; 'plays' counts launches."
+        )
+    return board
 
 
 def arcade_player_stats(args: dict, **kwargs) -> str:

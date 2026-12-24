@@ -24,10 +24,11 @@ ARCADE_TOP_SCORES = {
             "game": {
                 "type": "string",
                 "description": (
-                    "Which game to read: 'snake', 'breakout' or 'pong'. "
+                    "Which game to read: 'snake', 'breakout', 'pong' or "
+                    "'legends' (launch count only: it keeps no score here). "
                     "Omit to get leaderboards for all games."
                 ),
-                "enum": ["snake", "breakout", "pong"],
+                "enum": ["snake", "breakout", "pong", "legends"],
             },
         },
     },

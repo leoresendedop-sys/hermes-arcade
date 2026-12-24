@@ -1,10 +1,11 @@
 name: hermes-arcade
-version: 1.0.0
+version: 1.1.0
 manifest_version: 2
 description: >-
   A neon arcade inside Hermes — three playable games (Snake, Breakout, Pong)
-  in the dashboard with persistent high scores, plus agent tools so Hermes can
-  answer questions about your scores and game stats.
+  in the dashboard with persistent high scores, a guest cabinet that launches
+  Legends of Nous Research in a new browser tab, plus agent tools so Hermes
+  can answer questions about your scores and game stats.
 author: Leo
 license: MIT
 tags: [games, arcade, dashboard, fun]

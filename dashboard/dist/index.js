@@ -631,6 +631,94 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* GUEST CABINET: Legends of Nous Research                            */
+  /* ------------------------------------------------------------------ */
+
+  // A full browser game hosted by its author. Its site refuses to be framed
+  // by other pages, so the cabinet opens it in a new tab instead of drawing
+  // it here. Nothing is requested from that site until the player launches.
+  // The address is the site's front door, which forwards to the newest release,
+  // so this screen names nothing that changes from one release to the next.
+  // Keep the address in step with GAMES["legends"]["url"] in store.py.
+  const LEGENDS_URL = "https://legends.123mikeyd.com/";
+
+  function legendsGame(api) {
+    const ROSTER = [
+      "TEKNIUM", "DOGE MAN", "SOVTHPAW", "GGB", "WITCHEER",
+      "MEPHISTO", "DON PIEDRO", "FLOWNIUM", "FLEETY", "QUARK", "AND MORE",
+    ].join("  ·  ") + "  ·  ";
+    const stars = Array.from({ length: 60 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      z: 0.3 + Math.random() * 0.7,
+    }));
+    let t = 0;
+    let launched = false;
+    let tickerW = 0;
+
+    return {
+      name: "legends",
+      title: "LEGENDS OF NOUS RESEARCH",
+      hint: "ENTER or click the screen to play · opens in a new browser tab",
+      external: true,
+      url: LEGENDS_URL,
+      reset() {
+        launched = false;
+        api.status({ score: "—", extra: "GUEST CABINET" });
+      },
+      launched() {
+        launched = true;
+        api.status({ extra: "LAUNCHED" });
+      },
+      keydown() { return false; },
+      update(dt) {
+        t += dt;
+        api.particles.update(dt);
+        for (const s of stars) {
+          s.y += 30 * s.z * dt;
+          if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+        }
+      },
+      render(ctx) {
+        ctx.fillStyle = "#02030a";
+        ctx.fillRect(0, 0, W, H);
+        for (const s of stars) {
+          ctx.globalAlpha = s.z * 0.8;
+          ctx.fillStyle = COLORS.yellow;
+          ctx.fillRect(s.x, s.y, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+        glowText(ctx, "LEGENDS OF", W / 2, 150, 26, COLORS.yellow);
+        glowText(ctx, "NOUS RESEARCH", W / 2, 198, 34, COLORS.magenta);
+        glowText(ctx, "PLATFORM FIGHTER · ALWAYS THE LATEST RELEASE", W / 2, 252, 11, COLORS.white);
+        // roster ticker
+        ctx.save();
+        ctx.font = "11px 'Press Start 2P', monospace";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = COLORS.cyan;
+        ctx.shadowColor = COLORS.cyan;
+        ctx.shadowBlur = 10;
+        tickerW = ctx.measureText(ROSTER).width || 1;
+        const off = (t * 60) % tickerW;
+        for (let x = -off; x < W; x += tickerW) ctx.fillText(ROSTER, x, 300);
+        ctx.restore();
+        if (launched) {
+          glowText(ctx, "LAUNCHED", W / 2, 372, 20, COLORS.green);
+          glowText(ctx, "LOOK FOR THE NEW BROWSER TAB", W / 2, 408, 11, COLORS.white);
+          glowText(ctx, "ENTER TO OPEN IT AGAIN", W / 2, 436, 9, "rgba(215,246,255,0.65)");
+        } else {
+          if (Math.floor(t * 1.4) % 2 === 0) {
+            glowText(ctx, "PRESS ENTER TO PLAY", W / 2, 380, 18, COLORS.green);
+          }
+          glowText(ctx, "OPENS IN A NEW BROWSER TAB", W / 2, 420, 10, COLORS.white);
+        }
+        glowText(ctx, "BIG DOWNLOAD ON FIRST LOAD · KEYBOARD · legends.123mikeyd.com", W / 2, H - 40, 9, "rgba(215,246,255,0.8)");
+        api.particles.draw(ctx);
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Attract mode (menu background)                                     */
   /* ------------------------------------------------------------------ */
 
@@ -668,7 +756,7 @@
         if (Math.floor(t * 1.4) % 2 === 0) {
           glowText(ctx, "— SELECT A GAME —", W / 2, H / 2 + 72, 14, COLORS.yellow);
         }
-        glowText(ctx, "SNAKE · BREAKOUT · PONG", W / 2, H - 48, 11, "rgba(215,246,255,0.6)");
+        glowText(ctx, "SNAKE · BREAKOUT · PONG · LEGENDS", W / 2, H - 48, 11, "rgba(215,246,255,0.6)");
       },
     };
   }
@@ -677,7 +765,7 @@
   /* Cabinet controller                                                 */
   /* ------------------------------------------------------------------ */
 
-  const GAME_FACTORIES = { snake: snakeGame, breakout: breakoutGame, pong: pongGame };
+  const GAME_FACTORIES = { snake: snakeGame, breakout: breakoutGame, pong: pongGame, legends: legendsGame };
   const INITIAL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
 
   function createArcade(root, sdk) {
@@ -779,7 +867,8 @@
     let demo = false;
     let demoClock = 0;
     const DEMO_SECONDS = 24;
-    const GAME_ORDER = ["snake", "breakout", "pong"];
+    const GAME_ORDER = ["snake", "breakout", "pong"]; // attract mode skips guest cabinets
+    let lastLaunch = 0;
 
     const api = {
       sfx,
@@ -797,7 +886,7 @@
       status(patch) {
         if (patch.score !== undefined) statScore.b.textContent = String(patch.score);
         if (patch.extra !== undefined) statExtra.b.textContent = patch.extra || "";
-        statBest.b.textContent = String(best);
+        statBest.b.textContent = game.external ? "—" : String(best);
       },
       gameOver(score) {
         finalScore = score;
@@ -848,13 +937,26 @@
       particles.clear();
       marqueeTitle.textContent = game.title;
       hint.textContent = demo ? "ATTRACT MODE — the cabinet plays itself" : game.hint;
+      stage.classList.toggle("ha-external", !!game.external);
+      if (game.external) {
+        // A plain link as well, for browsers that block the new tab.
+        const link = document.createElement("a");
+        link.href = game.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "open " + game.url;
+        link.addEventListener("click", () => noteLaunch());
+        hint.appendChild(document.createTextNode(" · "));
+        hint.appendChild(link);
+      }
       Object.values(buttons).forEach((b) => b.classList.remove("active"));
       buttons[gid].classList.add("active");
       const entry = boards[gid];
       best = entry && entry.length ? entry[0].score : 0;
       game.reset();
-      api.status({ score: 0, extra: "" });
-      if (!demo) {
+      if (!game.external) api.status({ score: 0, extra: "" });
+      // A guest cabinet counts a play when it is launched, not when it is picked.
+      if (!demo && !game.external) {
         fetchJSON(API + "/play", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -862,6 +964,28 @@
         }).then(loadSummary).catch(() => {});
       }
       loadBoard();
+    }
+
+    /* ---- guest cabinets ---- */
+    function noteLaunch() {
+      const gid = gameId;
+      if (game.launched) game.launched();
+      fetchJSON(API + "/play", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ game: gid }),
+      }).then(loadSummary).catch(() => {});
+    }
+
+    function launchExternal() {
+      if (!game.external) return;
+      const now = Date.now();
+      if (now - lastLaunch < 1500) return; // one tab per press, not one per key repeat
+      lastLaunch = now;
+      window.open(game.url, "_blank", "noopener,noreferrer");
+      sfx.win();
+      particles.burst(W / 2, 380, COLORS.green, 28, 260);
+      noteLaunch();
     }
 
     /* ---- data ---- */
@@ -872,7 +996,7 @@
           if (gameId) {
             boards[gameId] = data.scores || [];
             best = boards[gameId].length ? boards[gameId][0].score : 0;
-            statBest.b.textContent = String(best);
+            statBest.b.textContent = game.external ? "—" : String(best);
           }
           renderBoard();
         })
@@ -895,9 +1019,15 @@
           Object.keys(data.games || {}).forEach((gid) => {
             const g = data.games[gid];
             const chip = el("div", "ha-chip");
-            const bestTxt = g.best ? g.best.initials + " " + g.best.score : "—";
-            chip.innerHTML = gid.toUpperCase() + " CHAMP<b></b>";
-            chip.querySelector("b").textContent = bestTxt;
+            if (g.scored === false) {
+              // guest cabinet: no leaderboard, so show how often it was launched
+              chip.innerHTML = gid.toUpperCase() + " PLAYS<b></b>";
+              chip.querySelector("b").textContent = String(g.plays || 0);
+            } else {
+              const bestTxt = g.best ? g.best.initials + " " + g.best.score : "—";
+              chip.innerHTML = gid.toUpperCase() + " CHAMP<b></b>";
+              chip.querySelector("b").textContent = bestTxt;
+            }
             summaryGrid.appendChild(chip);
           });
         })
@@ -912,9 +1042,11 @@
       const rows = gameId ? boards[gameId] || [] : [];
       if (!rows.length) {
         const d = el("div", "ha-empty");
-        d.textContent = gameId
-          ? "No scores yet — be the first legend."
-          : "Pick a game to see its legends.";
+        d.textContent = !gameId
+          ? "Pick a game to see its legends."
+          : game.external
+            ? "No scores here — this one is settled in the match."
+            : "No scores yet — be the first legend.";
         boardList.appendChild(d);
         return;
       }
@@ -954,6 +1086,14 @@
     /* ---- input ---- */
     function onKeydown(e) {
       const k = e.key.toLowerCase();
+      if (game.external) {
+        // Only ENTER/SPACE mean anything here; leave the other keys to the page.
+        if (k === "enter" || k === " ") {
+          e.preventDefault();
+          if (!e.repeat) launchExternal();
+        }
+        return;
+      }
       const gameKeys = [
         "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "enter",
         "w", "a", "s", "d",
@@ -1016,6 +1156,7 @@
     }
 
     function onClick() {
+      if (game.external) { launchExternal(); return; }
       // unlock audio on first interaction
       sfx.blip();
     }
@@ -1034,6 +1175,7 @@
 
     /* ---- overlays ---- */
     function drawOverlay() {
+      if (game.external) return; // a guest cabinet draws its own launch screen
       if (mode === "ready") {
         glowText(ctx, game.title, W / 2, H / 2 - 20, 22, COLORS.yellow);
         glowText(ctx, "PRESS ENTER", W / 2, H / 2 + 20, 14, COLORS.cyan);
@@ -1092,12 +1234,12 @@
           overClock = 0;
         }
       }
-      if (mode === "playing" || mode === "attract") {
+      if (mode === "playing" || mode === "attract" || game.external) {
         game.update(dt);
       } else {
         particles.update(dt);
       }
-      if (mode === "ready") {
+      if (mode === "ready" && !game.external) {
         ctx.fillStyle = "#02030a";
         ctx.fillRect(0, 0, W, H);
       } else {

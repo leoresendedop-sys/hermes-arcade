@@ -1,9 +1,9 @@
 {
   "name": "hermes-arcade",
   "label": "Arcade",
-  "description": "Neon mini-games (Snake, Breakout, Pong) with persistent high scores.",
+  "description": "Neon mini-games (Snake, Breakout, Pong) with persistent high scores, plus a Legends of Nous Research guest cabinet.",
   "icon": "Zap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tab": { "path": "/arcade", "position": "end" },
   "entry": "dist/index.js",
   "css": "dist/style.css",
